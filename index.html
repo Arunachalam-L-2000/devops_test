@@ -1,0 +1,37 @@
+bash -lc cat > /mnt/data/xoxo-game.html <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XOXO | Tic Tac Toe</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#111827,#312e81);color:#fff;padding:20px}.game{width:min(100%,420px);padding:28px;border-radius:24px;background:#ffffff12;box-shadow:0 20px 60px #0005;text-align:center;border:1px solid #ffffff25}h1{margin:0 0 6px;font-size:2.4rem}.subtitle{color:#c7d2fe;margin:0 0 20px}.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}button,select{font:inherit}select,.reset{border:1px solid #a5b4fc;background:#1e1b4b;color:white;border-radius:10px;padding:10px 12px;cursor:pointer}.status{min-height:28px;font-weight:700;margin:14px 0 20px}.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cell{aspect-ratio:1;border:0;border-radius:16px;background:#e0e7ff;color:#4f46e5;font-size:clamp(3rem,15vw,5rem);font-weight:800;cursor:pointer;transition:background .15s,transform .15s}.cell:hover:not(:disabled){background:#c7d2fe;transform:scale(1.03)}.cell.o{color:#db2777}.cell:disabled{cursor:default}.cell.win{background:#86efac;color:#14532d}.bottom{display:flex;justify-content:space-around;align-items:center;gap:12px;margin-top:24px}.score{font-size:.9rem;color:#c7d2fe}.score strong{display:block;font-size:1.6rem;color:white}.reset:hover{background:#4338ca}button:focus-visible,select:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+</style>
+</head>
+<body>
+<main class="game">
+<h1>❌ XOXO ⭕</h1><p class="subtitle">Tic Tac Toe</p>
+<div class="controls"><label for="mode">Mode: </label><select id="mode"><option value="friend">2 Players</option><option value="computer">Vs Computer</option></select></div>
+<div id="status" class="status" role="status" aria-live="polite">Player X's turn</div>
+<div class="board" id="board" aria-label="Tic Tac Toe board"></div>
+<div class="bottom"><div class="score">X wins<strong id="xScore">0</strong></div><button class="reset" id="restart">New Round</button><div class="score">O wins<strong id="oScore">0</strong></div></div>
+<p class="score">Draws: <strong id="drawScore">0</strong></p><button class="reset" id="clear">Reset Scores</button>
+</main>
+<script>
+(()=>{
+const boardEl=document.getElementById('board'),status=document.getElementById('status'),mode=document.getElementById('mode');
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board,turn,finished,winning=[],scores={X:0,O:0,draw:0},timer=null;
+function result(b){for(const line of lines){const [a,c,d]=line;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return {winner:b[a],line};}return b.every(Boolean)?{winner:'draw',line:[]}:null;}
+function render(){boardEl.innerHTML='';board.forEach((v,i)=>{const cell=document.createElement('button');cell.type='button';cell.className='cell'+(v==='O'?' o':'')+(winning.includes(i)?' win':'');cell.textContent=v;cell.setAttribute('aria-label',`Row ${Math.floor(i/3)+1}, column ${i%3+1}: ${v||'empty'}`);cell.disabled=!!v||finished||(mode.value==='computer'&&turn==='O');cell.addEventListener('click',()=>move(i));boardEl.appendChild(cell);});}
+function move(i){if(finished||board[i])return;board[i]=turn;const r=result(board);if(r){finished=true;winning=r.line;if(r.winner==='draw'){scores.draw++;status.textContent="It's a draw!";}else{scores[r.winner]++;status.textContent=`Player ${r.winner} wins!`;}updateScores();}else{turn=turn==='X'?'O':'X';status.textContent=mode.value==='computer'&&turn==='O'?'Computer is thinking…':`Player ${turn}'s turn`;}render();if(!finished&&mode.value==='computer'&&turn==='O')timer=setTimeout(computerMove,350);}
+function computerMove(){timer=null;if(finished||turn!=='O')return;let best=-Infinity,choices=[];for(let i=0;i<9;i++){if(board[i])continue;board[i]='O';let value=minimax(board,false,0);board[i]='';if(value>best){best=value;choices=[i];}else if(value===best)choices.push(i);}move(choices[Math.floor(Math.random()*choices.length)]);}
+function minimax(b,maximizing,depth){const r=result(b);if(r)return r.winner==='O'?10-depth:r.winner==='X'?depth-10:0;let best=maximizing?-Infinity:Infinity;for(let i=0;i<9;i++){if(b[i])continue;b[i]=maximizing?'O':'X';const val=minimax(b,!maximizing,depth+1);b[i]='';best=maximizing?Math.max(best,val):Math.min(best,val);}return best;}
+function updateScores(){document.getElementById('xScore').textContent=scores.X;document.getElementById('oScore').textContent=scores.O;document.getElementById('drawScore').textContent=scores.draw;}
+function restart(){if(timer!==null){clearTimeout(timer);timer=null;}board=Array(9).fill('');turn='X';finished=false;winning=[];status.textContent="Player X's turn";render();}
+document.getElementById('restart').addEventListener('click',restart);document.getElementById('clear').addEventListener('click',()=>{scores={X:0,O:0,draw:0};updateScores();restart();});mode.addEventListener('change',()=>{scores={X:0,O:0,draw:0};updateScores();restart();});restart();
+})();
+</script>
+</body>
+</html>
+EOF
